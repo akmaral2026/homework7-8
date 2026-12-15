@@ -1,75 +1,3 @@
-#homework5
-from aiogram import F, Router
-from aiogram.types import Message, CallbackQuery
-from aiogram.filters import CommandStart, Command, CommandObject
-from aiogram.fsm.state import State, StatesGroup
-from aiogram.fsm.context import FSMContext
-
-
-from db.users2 import get_user, create_user, update_user_username, delete_user
-
-router = Router()
-
-
-# CREATE
-
-@router.message(Command('register'))
-async def register(message: Message):
-    telegram_id = message.from_user.id
-    if get_user(telegram_id):
-        await message.answer('Вы уже зарегистрированы.')
-        return
-
-    name = message.from_user.username or message.from_user.first_name
-    create_user(telegram_id, name)
-    await message.answer(f'Регистрация прошла успешно, {name}!')
-
-
-# READ
-
-@router.message(Command('profile'))
-async def profile(message: Message):
-    user = get_user(message.from_user.id)
-    if not user:
-        await message.answer('Сначала зарегистрируйтесь: /register')
-        return
-
-    await message.answer(
-        f"ID: {user['id']}\n"
-        f"Telegram ID: {user['telegram_id']}\n"
-        f"Имя: {user['username']}"
-    )
-
-
-# UPDATE
-
-@router.message(Command('rename'))
-async def rename(message: Message, command: CommandObject):
-    if not command.args:
-        await message.answer('Напишите имя после команды: /rename Акмарал.')
-        return
-
-    new_name = command.args.strip()
-    if update_user_username(message.from_user.id, new_name):
-        await message.answer(f'Новое имя: {new_name}')
-    else:
-        await message.answer(f'Сначала зарегистрируйтесь: /register')
-
-
-# DELETE
-
-@router.message(Command('delete'))
-async def delete(message: Message):
-    if delete_user(message.from_user.id):
-        await message.answer(f'Ваш профиль удален')
-    else:
-        await message.answer(f'Вы не зарегистрированы')
-        
-
-
-
-#########
-
 from aiogram import F, Router
 from aiogram.types import Message, CallbackQuery
 from aiogram.filters import CommandStart, Command
@@ -79,8 +7,8 @@ from aiogram.fsm.context import FSMContext
 
 from src.keybords import reply_buttons, inline_buttons
 from db.users2 import get_user, create_user, update_user_username, delete_user
-
-from src.questions import QUESTIONS
+from db.results import get_score, save_result
+from db.questions import get_all_questions
 
 
 router = Router()
@@ -90,12 +18,12 @@ class Quiz(StatesGroup):
     waiting_answer = State()
 
 
-@router.message(CommandStart())
-async def start(message: Message):
-    await message.answer(
-        f"Привет! Выбери язык:",
-        reply_markup=reply_buttons
-    )
+# @router.message(CommandStart())
+# async def start(message: Message):
+#     await message.answer(
+#         f"Привет! Выбери язык:",
+#         reply_markup=reply_buttons
+#     )
 
 
 @router.message(CommandStart())
@@ -125,7 +53,9 @@ async def cmd_score(message: Message):
     if not user:
         await message.answer("/Сначала напиши команду /start")
     data = get_score(user_id=user["id"])
-    await message.answer(f"Твой счет: ")
+    await message.answer(f"Твой счет: {data["correct"]}/{data["total"]}")
+
+
 
 # FSM
 # Старт викторины по инлайн кнопке
@@ -133,9 +63,14 @@ async def cmd_score(message: Message):
 @router.callback_query(F.data == "start_quiz")
 async def quiz_start(callback: CallbackQuery, state: FSMContext):
     await callback.answer("Начинаем игру!!!", show_alert=True)
-    await state.update_data(index=0, score=0)        # сохраняю прогресс
+    questions = get_all_questions()     #тянем из БД
+    if not questions:
+        await callback.message.answer("Вопросов  нет в БД")
+        return
+
+    await state.update_data(index=0, score=0, questions=questions)        # сохраняю прогресс
     await state.set_state(Quiz.waiting_answer)       # присвоение состояния
-    await callback.message.answer(f"Вопрос 1: {QUESTIONS[0] ['q']}")
+    await callback.message.answer(f"Вопрос 1: {questions[0] ["question_text"]}")
 
 
 @router.message(Quiz.waiting_answer)       
@@ -143,21 +78,33 @@ async def handle_message(message: Message, state: FSMContext):
     data = await state.get_data()
     index = data["index"]
     score = data["score"]
+    questions = data["questions"]
+    user = get_user(telegram_id=message.from_user.id)
+    q = questions[index]      #текущий вопрос
 
-    if message.text.lower() == QUESTIONS[index]['a']:
+
+
+    is_correct = message.text.lower() == q["correct_answer"]
+    save_result(
+        user_id=user["id"],
+        question_id=q['id'],
+        is_correct=is_correct
+        )
+
+    if is_correct:
         score += 1
         await message.answer('Правильно! +1')
     else:
-        await message.answer(f"Неверно. Праивильный ответ: {QUESTIONS[index]['a']}")
+        await message.answer(f"Неверно. Праивильный ответ: {q["correct_answer"]}")
 
 
     index += 1
-    if index >= len(QUESTIONS):
-        await message.answer("Конец! Счет: {score}/{len(QUESTIONS)}")
+    if index >= len(questions):
+        await message.answer("Конец! Счет: {score}/{len(questions)}")
         await state.clear()
     else:
         await state.update_data(index=index, score=score)
-        await message.answer(f"Вопрос {index +1}: {QUESTIONS[index]['q']}")
+        await message.answer(f"Вопрос {index +1}: {questions[index]["questions_text"]}")
 
 
 
@@ -175,6 +122,79 @@ async def cmd_group(message: Message):
 @router.message()
 async def echo(message: Message):
     await message.answer(f'Ты написал: {message.text}')
+
+
+
+
+
+
+#homework5
+# from aiogram import F, Router
+# from aiogram.types import Message, CallbackQuery
+# from aiogram.filters import CommandStart, Command, CommandObject
+# from aiogram.fsm.state import State, StatesGroup
+# from aiogram.fsm.context import FSMContext
+
+
+# from db.users2 import get_user, create_user, update_user_username, delete_user
+
+# router = Router()
+
+
+# # CREATE
+
+# @router.message(Command('register'))
+# async def register(message: Message):
+#     telegram_id = message.from_user.id
+#     if get_user(telegram_id):
+#         await message.answer('Вы уже зарегистрированы.')
+#         return
+
+#     name = message.from_user.username or message.from_user.first_name
+#     create_user(telegram_id, name)
+#     await message.answer(f'Регистрация прошла успешно, {name}!')
+
+
+# # READ
+
+# @router.message(Command('profile'))
+# async def profile(message: Message):
+#     user = get_user(message.from_user.id)
+#     if not user:
+#         await message.answer('Сначала зарегистрируйтесь: /register')
+#         return
+
+#     await message.answer(
+#         f"ID: {user['id']}\n"
+#         f"Telegram ID: {user['telegram_id']}\n"
+#         f"Имя: {user['username']}"
+#     )
+
+
+# # UPDATE
+
+# @router.message(Command('rename'))
+# async def rename(message: Message, command: CommandObject):
+#     if not command.args:
+#         await message.answer('Напишите имя после команды: /rename Акмарал.')
+#         return
+
+#     new_name = command.args.strip()
+#     if update_user_username(message.from_user.id, new_name):
+#         await message.answer(f'Новое имя: {new_name}')
+#     else:
+#         await message.answer(f'Сначала зарегистрируйтесь: /register')
+
+
+# # DELETE
+
+# @router.message(Command('delete'))
+# async def delete(message: Message):
+#     if delete_user(message.from_user.id):
+#         await message.answer(f'Ваш профиль удален')
+#     else:
+#         await message.answer(f'Вы не зарегистрированы')
+        
 
 
 # homework4

@@ -35,7 +35,7 @@ CREATE_RESULTS_TABLE = """
 # CRUD
 
 # USERS
-
+ 
 GET_USER_BY_TG_ID = 'SELECT * FROM users WHERE telegram_id = ?'
 
 INSERT_USER = 'INSERT INTO users (telegram_id, username) VALUES (?, ?)'
@@ -46,3 +46,26 @@ DELETE_USER = 'DELETE FROM users WHERE telegram_id = ?'
 
 GET_ALL_QUESTIONS = 'SELECT * FROM questions'
 INSERT_QUESTION = 'INSERT INTO questions (questions_text, correct_answer) VALUES (?, ?)'
+
+
+# homework6
+
+# --- QUESTIONS ---
+
+GET_ALL_QUESTIONS = ' SELECT * FROM questions'
+
+GET_QUESTION_BY_ID = 'SELECT * FROM questions WHERE id = ?'
+
+INSERT_QUESTION = 'INSERT INTO questions (question_text, correct_answer) VALUES (?, ?)'
+
+
+# --- RESULTS ---
+
+INSERT_RESULT = 'INSERT INTO results (user_id, question_id, is_correct) VALUES (?, ?, ?)'
+
+GET_SCORE_BY_USER_ID = """
+    SELECT COUNT(*) AS total,
+        SUM(is_correct) AS correct
+        FROM results
+        WHERE user_id = ?
+"""

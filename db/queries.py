@@ -61,6 +61,7 @@ GET_QUESTION_BY_ID = 'SELECT * FROM questions WHERE id = ?'
 
 INSERT_QUESTION = 'INSERT INTO questions (question_text, correct_answer) VALUES (?, ?)'
 
+
 # --- RESULTS ---
 
 INSERT_RESULT = 'INSERT INTO results (user_id, question_id, is_correct) VALUES (?, ?, ?)'

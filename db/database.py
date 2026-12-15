@@ -1,7 +1,8 @@
 import sqlite3
 from db.queries import CREATE_QUESTIONS_TABLE, CREATE_RESULTS_TABLE, CREATE_USERS_TABLE
 
-from src.questions import GET_ALL_QUESTIONS, QUESTIONS, INSERT_QUESTION
+from db.queries import GET_ALL_QUESTIONS, INSERT_QUESTION
+from src.questions import QUESTIONS
 
 DATABASE = 'db/quiz.db'
 
