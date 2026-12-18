@@ -1,0 +1,32 @@
+-- database: /home/user/Desktop/lesson/db/quiz.db
+
+SELECT q.question_text, r.is_correct
+FROM results AS r
+INNER JOIN users AS u
+    ON u.id = r.user_id
+INNER JOIN questions AS q
+    ON q.id = r.question_id
+WHERE u.telegram_id = 1382221562
+ORDER BY r.id DESC
+LIMIT 5;
+
+
+select ROUND(AVG(is_correct)*100, 2) from results;
+
+
+----- Агрегатные функции -----
+-- COUNT(*) - количество строк
+-- SUM() - сумма значений
+-- AVG() - среднее арифметическое значение
+-- MIN() - минимальное значение
+-- MAX() - максимальное значение
+
+
+SELECT user_id, COUNT(*) AS total,
+       SUM(is_correct) AS correct
+FROM results
+GROUP BY user_id;
+
+
+-- select * from users
+-- where username LIKE '%k%'

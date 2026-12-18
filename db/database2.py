@@ -17,5 +17,7 @@ def init_db():
     conn.execute(CREATE_USERS_TABLE)
     conn.execute(CREATE_QUESTIONS_TABLE)
     conn.execute(CREATE_RESULTS_TABLE)
+    if not conn.execute(GET_ALL_QUESTIONS).fetchone():
+        conn.executemany(INSERT_QUESTION, QUESTIONS)
     conn.commit()
     conn.close()

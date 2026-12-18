@@ -72,3 +72,19 @@ GET_SCORE_BY_USER_ID = """
         FROM results
         WHERE user_id = ?
 """
+
+
+
+# ---- STATS ----
+
+GET_HISTORY = """
+    SELECT q.question_text, r.is_correct
+    FROM results AS r
+    INNER JOIN users AS u
+        ON u.id = r.user_id
+    INNER JOIN questions AS q
+        ON q.id = r.question_id
+    WHERE u.telegram_id = ?
+    ORDER BY r.id DESC
+    LIMIT 5
+"""
